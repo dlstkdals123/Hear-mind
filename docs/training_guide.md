@@ -33,22 +33,26 @@ data/
 **예시 CSV:**
 ```csv
 audio_file,text,emotion,split
-sample_001.wav,오늘 정말 기분이 좋아요,Happy,train
-sample_002.wav,너무 슬프고 우울해요,Sad,train
-sample_003.wav,화가 많이 나요,Angry,valid
-sample_004.wav,그냥 평범한 하루예요,Neutral,test
+sample_001.wav,오늘 정말 기분이 좋아요,Joy,train
+sample_002.wav,너무 사랑스러워요,Love,train
+sample_003.wav,무서워요 두려워요,Fear,valid
+sample_004.wav,화가 많이 나요,Anger,valid
+sample_005.wav,너무 슬프고 우울해요,Sadness,train
+sample_006.wav,깜짝 놀랐어요,Surprise,test
+sample_007.wav,별다른 감정 없어요,None,test
 ```
 
 ### 1.3 지원 감정 레이블
 
 | ID | 감정 | 한국어 |
 |----|------|--------|
-| 0 | Happy | 행복 |
-| 1 | Sad | 슬픔 |
-| 2 | Angry | 분노 |
-| 3 | Neutral | 중립 |
-| 4 | Anxiety | 불안 |
-| 5 | Fear | 공포 |
+| 0 | Joy | 기쁨 |
+| 1 | Love | 사랑스러움 |
+| 2 | Fear | 두려움 |
+| 3 | Anger | 화남 |
+| 4 | Sadness | 슬픔 |
+| 5 | Surprise | 놀라움 |
+| 6 | None | 없음 |
 
 ---
 

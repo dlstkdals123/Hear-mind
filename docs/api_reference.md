@@ -146,7 +146,7 @@ GET /api/result/{taskId}
 ```json
 {
   "sessionId": "abc12345-6789-0abc-def0-123456789abc",
-  "overallSentiment": "Anxiety",
+  "overallSentiment": "Fear",
   "summary": "내담자는 학업 스트레스로 인한 불안과 우울감을 호소하고 있습니다. 부모님과의 소통 문제도 함께 언급되었으며, 전반적으로 압박감을 느끼고 있는 상태입니다.",
   "emotionCauses": [
     "학업 스트레스",
@@ -169,7 +169,7 @@ GET /api/result/{taskId}
       "startTime": "00:00:00",
       "endTime": "00:00:05",
       "transcript": "선생님 요즘 너무 힘들어요",
-      "emotion": "Sad",
+      "emotion": "Sadness",
       "confidence": 0.85,
       "modalityScores": {
         "audio": 0.82,
@@ -181,7 +181,7 @@ GET /api/result/{taskId}
       "startTime": "00:00:05",
       "endTime": "00:00:10",
       "transcript": "학교에서 스트레스를 많이 받아요",
-      "emotion": "Anxiety",
+      "emotion": "Fear",
       "confidence": 0.91,
       "modalityScores": {
         "audio": 0.89,

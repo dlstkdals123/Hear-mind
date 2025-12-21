@@ -22,12 +22,14 @@ class CrossAttentionConfig:
     nhead: int = 8
     num_fusion_layers: int = 2
     dim_feedforward: int = 2048
-    num_classes: int = 6
+    num_classes: int = 7  # 7가지 감정 분류
     dropout: float = 0.1
     freeze_encoders: bool = True
 
 
-EMOTION_LABELS = ["Happy", "Sad", "Angry", "Neutral", "Anxiety", "Fear"]
+# 감정 레이블 (7가지)
+EMOTION_LABELS = ["Joy", "Love", "Fear", "Anger", "Sadness", "Surprise", "None"]
+# 한국어: 기쁨, 사랑스러움, 두려움, 화남, 슬픔, 놀라움, 없음
 
 
 class CrossModalAttention(nn.Module):

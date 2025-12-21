@@ -207,24 +207,26 @@ data/
 
 ```csv
 audio_file,text,emotion,split
-sample_001.wav,오늘 기분이 정말 좋아요,Happy,train
-sample_002.wav,너무 슬퍼요 힘들어요,Sad,train
-sample_003.wav,화가 나서 참을 수가 없어요,Angry,train
-sample_004.wav,그냥 그래요,Neutral,valid
-sample_005.wav,불안해서 잠을 못 자요,Anxiety,valid
-sample_006.wav,무서워요,Fear,test
+sample_001.wav,오늘 기분이 정말 좋아요,Joy,train
+sample_002.wav,너무 사랑스러워요,Love,train
+sample_003.wav,무서워요 두려워요,Fear,valid
+sample_004.wav,화가 나서 참을 수가 없어요,Anger,train
+sample_005.wav,너무 슬퍼요 힘들어요,Sadness,train
+sample_006.wav,깜짝 놀랐어요,Surprise,valid
+sample_007.wav,별다른 감정 없어요,None,test
 ```
 
 ### 감정 레이블 매핑
 
 ```python
 EMOTION_TO_ID = {
-    "Happy": 0,
-    "Sad": 1,
-    "Angry": 2,
-    "Neutral": 3,
-    "Anxiety": 4,
-    "Fear": 5,
+    "Joy": 0,       # 기쁨
+    "Love": 1,      # 사랑스러움
+    "Fear": 2,      # 두려움
+    "Anger": 3,     # 화남
+    "Sadness": 4,   # 슬픔
+    "Surprise": 5,  # 놀라움
+    "None": 6,      # 없음
 }
 
 ID_TO_EMOTION = {v: k for k, v in EMOTION_TO_ID.items()}
@@ -344,7 +346,7 @@ public class ErrorResponse {
       "startTime": "00:00:00",
       "endTime": "00:00:05",
       "transcript": "선생님 요즘 너무 힘들어요",
-      "emotion": "Sad",
+      "emotion": "Sadness",
       "confidence": 0.85,
       "modalityScores": {
         "audio": 0.82,

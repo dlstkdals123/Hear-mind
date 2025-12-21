@@ -28,12 +28,13 @@ class DataConfig:
     
 
 EMOTION_TO_ID = {
-    "Happy": 0,
-    "Sad": 1,
-    "Angry": 2,
-    "Neutral": 3,
-    "Anxiety": 4,
-    "Fear": 5,
+    "Joy": 0,       # 기쁨
+    "Love": 1,      # 사랑스러움
+    "Fear": 2,      # 두려움
+    "Anger": 3,     # 화남
+    "Sadness": 4,   # 슬픔
+    "Surprise": 5,  # 놀라움
+    "None": 6,      # 없음
 }
 
 ID_TO_EMOTION = {v: k for k, v in EMOTION_TO_ID.items()}

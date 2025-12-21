@@ -20,13 +20,14 @@ class FusionConfig:
     audio_dim: int = 768
     text_dim: int = 768
     hidden_dim: int = 512
-    num_classes: int = 6
+    num_classes: int = 7  # 7가지 감정 분류
     dropout: float = 0.3
     freeze_encoders: bool = True  # 인코더 freeze 여부 (리소스 절약)
 
 
-# 감정 레이블
-EMOTION_LABELS = ["Happy", "Sad", "Angry", "Neutral", "Anxiety", "Fear"]
+# 감정 레이블 (7가지)
+EMOTION_LABELS = ["Joy", "Love", "Fear", "Anger", "Sadness", "Surprise", "None"]
+# 한국어: 기쁨, 사랑스러움, 두려움, 화남, 슬픔, 놀라움, 없음
 
 
 class EarlyFusionModel(nn.Module):

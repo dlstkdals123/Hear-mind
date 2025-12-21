@@ -43,7 +43,7 @@
                                 │
                      ┌──────────▼──────────┐
                      │  Emotion Classifier │
-                     │  (6-class)          │
+                     │  (7-class)          │
                      └──────────┬──────────┘
                                 │
                      ┌──────────▼──────────┐
@@ -61,12 +61,13 @@
 
 | ID | 감정 | 설명 |
 |----|------|------|
-| 0 | Happy | 행복, 기쁨 |
-| 1 | Sad | 슬픔, 우울 |
-| 2 | Angry | 분노, 화남 |
-| 3 | Neutral | 중립, 평온 |
-| 4 | Anxiety | 불안, 걱정 |
-| 5 | Fear | 두려움, 공포 |
+| 0 | Joy | 기쁨, 행복 |
+| 1 | Love | 사랑스러움, 애정 |
+| 2 | Fear | 두려움, 공포 |
+| 3 | Anger | 화남, 분노 |
+| 4 | Sadness | 슬픔, 우울 |
+| 5 | Surprise | 놀라움, 당황 |
+| 6 | None | 없음, 중립 |
 
 ---
 
@@ -182,7 +183,7 @@ Text  → BERT    → [CLS] Token → Projection (768→512)
                          ↓
                   MLP Classifier
                          ↓
-                  6-class Output
+                  7-class Output
 ```
 
 **모델 구조:**
@@ -195,7 +196,7 @@ class FusionConfig:
     audio_dim: int = 768
     text_dim: int = 768
     hidden_dim: int = 512
-    num_classes: int = 6
+    num_classes: int = 7
     dropout: float = 0.3
     freeze_encoders: bool = True  # 인코더 고정
 ```
@@ -235,7 +236,7 @@ class CrossAttentionConfig:
     nhead: int = 8
     num_fusion_layers: int = 2
     dim_feedforward: int = 2048
-    num_classes: int = 6
+    num_classes: int = 7
     dropout: float = 0.1
     freeze_encoders: bool = True
 ```
@@ -345,9 +346,9 @@ class LLMSummarizer:
 
 ```csv
 audio_file,text,emotion,split
-sample_001.wav,오늘 기분이 좋아요,Happy,train
-sample_002.wav,너무 슬퍼요,Sad,train
-sample_003.wav,화가 나요,Angry,valid
+sample_001.wav,오늘 기분이 좋아요,Joy,train
+sample_002.wav,너무 슬퍼요,Sadness,train
+sample_003.wav,화가 나요,Anger,valid
 ```
 
 **데이터 설정:**
