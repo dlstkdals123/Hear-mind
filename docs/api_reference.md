@@ -253,18 +253,6 @@ Base URL: `http://localhost:8000`. 백엔드가 내부적으로 호출하며, �
 
 ---
 
-## 레거시 API
-
-`AnalysisController` — gRPC `ai-service` 기반 비동기 업로드 플로우. **현재 프론트엔드는 사용하지 않습니다.**
-
-| 메서드 | 경로 | 설명 |
-|--------|------|------|
-| POST | `/api/upload` | 오디오 업로드 (taskId 반환) |
-| GET | `/api/status/{taskId}` | 작업 상태 |
-| GET | `/api/result/{taskId}` | 분석 결과 |
-
----
-
 ## 에러 응답
 
 ```json

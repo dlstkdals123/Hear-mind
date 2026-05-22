@@ -171,17 +171,7 @@ LIMIT 10;
 
 ---
 
-## 레거시
-
-### analysis_tasks 테이블
-
-gRPC 비동기 API(`/api/upload`)용. 컬럼: `taskId`, `status`, `progress`, `result_json` 등.
-
-### H2 Database
-
-이전 문서의 H2 설정은 **현재 사용하지 않습니다.** DB는 SQLite입니다.
-
-### PostgreSQL
+## PostgreSQL (운영 전환 시)
 
 운영 환경에서 PostgreSQL로 전환 시:
 

@@ -38,11 +38,6 @@ def analyze_voice_sync(body: VoiceAnalyzeRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/api/ai/voice/analyze/legacy")
-def analyze_voice_legacy(file_path: str, user_id: Optional[str] = None):
-    return analyze_voice_sync(VoiceAnalyzeRequest(file_path=file_path, user_id=user_id))
-
-
 @app.post("/api/ai/client/report", response_model=ClientReportResponse)
 def analyze_client_report(request: dict = Body(...)):
     report_chain = ReportChainService()

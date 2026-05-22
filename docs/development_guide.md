@@ -120,14 +120,6 @@ npm run dev
 
 - 앱: http://localhost:5173
 
-### Docker Compose (레거시)
-
-`docker-compose.yml`은 gRPC `ai-service` + backend만 포함합니다. 현재 웹 앱 개발에는 위 개별 실행을 사용하세요.
-
-```bash
-docker compose up --build
-```
-
 ---
 
 ## 개발 워크플로우
@@ -169,10 +161,6 @@ curl -N http://localhost:8080/voice/progress/1
 | AI Server (`ai/`) | 수동 재시작 (`python main.py`) |
 | Backend | `./gradlew bootRun` 재시작 (또는 IDE hot reload) |
 | Frontend | Vite HMR (대부분 자동 반영) |
-
-### Proto / gRPC (레거시)
-
-현재 메인 플로우는 HTTP(`AiClientService` → `ai/` FastAPI)입니다. gRPC 관련 코드(`ai-service/`, `protos/`, `GrpcClientService`)는 레거시이며 `AnalysisController`(`/api/upload`)에서만 사용됩니다.
 
 ---
 

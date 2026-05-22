@@ -51,12 +51,9 @@
 HearMindRepo/
 ├── frontend/          # React 웹 UI
 ├── backend/           # Spring Boot REST API · SQLite
-├── ai/                # FastAPI 음성 분석 파이프라인 (메인 AI 서버)
-├── ai-service/        # (레거시) gRPC 기반 AI 서비스
+├── ai/                # FastAPI 음성 분석 파이프라인
 ├── model/             # 감정 분석 체크포인트 · 학습 코드
-├── protos/            # gRPC proto (레거시)
-├── docs/              # 개발·API 상세 문서
-└── docker-compose.yml # (레거시) ai-service + backend 컨테이너
+└── docs/              # 개발·API 상세 문서
 ```
 
 ---
@@ -179,14 +176,6 @@ npm run dev
 |--------|------|------|
 | POST | `/api/ai/voice/analyze` | 음성 파일 경로 기반 동기 분석 |
 | POST | `/api/ai/client/report` | 세션 데이터 기반 내담자 리포트 생성 |
-
----
-
-## Docker Compose (레거시)
-
-루트의 `docker-compose.yml`은 **gRPC 기반 `ai-service`** 와 백엔드만 기동합니다. 현재 웹 앱이 사용하는 **FastAPI `ai/` 서버·프론트엔드는 포함되지 않습니다.**
-
-로컬 개발은 위 [로컬 실행](#로컬-실행) 절차를 권장합니다.
 
 ---
 

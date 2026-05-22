@@ -7,7 +7,6 @@
 | 구분 | 경로 | 용도 |
 |------|------|------|
 | **프로덕션 추론** | `ai/` + `model/checkpoints/` | FastAPI 파이프라인에서 사용 |
-| **학습·실험 코드** | `ai-service/app/training/` | Early/Cross-Attention Fusion 학습 |
 | **모델 정의** | `model/src/` | Wav2Vec2-BERT CrossAttention |
 
 프로덕션 서버는 `MODEL_CHECKPOINT_PATH`(기본: `model/checkpoints/wav2vec_xattn_best.pt`)의 가중치를 로드합니다.
@@ -50,8 +49,6 @@ sample_002.wav,너무 슬퍼요,sadness,valid
 | `anger` | 분노 |
 | `sadness` | 슬픔 |
 
-> `ai-service` 학습 스크립트는 7-class(Joy, Love, Fear, …) 예시도 포함합니다. 새 데이터는 **4-class** 기준으로 정렬하는 것을 권장합니다.
-
 ---
 
 ## 2. 오디오 전처리
@@ -65,36 +62,9 @@ sample_002.wav,너무 슬퍼요,sadness,valid
 
 ---
 
-## 3. 학습 실행 (ai-service)
+## 3. 학습 실행
 
-```bash
-cd ai-service
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-```bash
-# Early Fusion
-python -m app.training.trainer \
-  --model early \
-  --audio_dir ./data/audio \
-  --metadata ./data/metadata.csv \
-  --epochs 20 \
-  --batch_size 8 \
-  --save_dir ./checkpoints/early_fusion
-
-# Cross-Attention Fusion
-python -m app.training.trainer \
-  --model cross \
-  --audio_dir ./data/audio \
-  --metadata ./data/metadata.csv \
-  --epochs 20 \
-  --batch_size 4 \
-  --save_dir ./checkpoints/cross_attention
-```
-
-학습 완료 후 `best_model.pt`를 `model/checkpoints/wav2vec_xattn_best.pt`로 배치하고 `ai/.env`의 `MODEL_CHECKPOINT_PATH`를 확인하세요.
+`model/` 디렉터리의 학습 스크립트를 사용합니다. 학습 완료 후 `best_model.pt`를 `model/checkpoints/wav2vec_xattn_best.pt`로 배치하고 루트 `.env`의 `MODEL_CHECKPOINT_PATH`를 확인하세요.
 
 ---
 

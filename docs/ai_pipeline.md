@@ -9,7 +9,6 @@
 3. [감정 레이블](#감정-레이블)
 4. [주요 모듈](#주요-모듈)
 5. [환경 변수](#환경-변수)
-6. [레거시 (ai-service)](#레거시-ai-service)
 
 ---
 
@@ -143,18 +142,6 @@ POST {backend_url}/internal/progress/{user_id}
 | `HF_TOKEN` | - | pyannote 화자 분리 (선택) |
 | `MODEL_CHECKPOINT_PATH` | `../model/checkpoints/wav2vec_xattn_best.pt` | 감정 모델 |
 | `BLOCK_DURATION_SECONDS` | `5` | 분석 블록 길이(초) |
-
----
-
-## 레거시 (ai-service)
-
-`ai-service/` 디렉터리는 gRPC 기반 이전 구현입니다.
-
-- Early Fusion / Cross-Attention 파이프라인 (`app/analysis/`)
-- 7-class 감정 (Joy, Love, Fear, Anger, Sadness, Surprise, None)
-- `python -m app.main` → gRPC 포트 50051
-
-모델 학습·실험 코드는 `ai-service/app/training/` 및 [training_guide.md](./training_guide.md)를 참고하세요. 프로덕션 추론은 `ai/` + `model/checkpoints/` 를 사용합니다.
 
 ---
 

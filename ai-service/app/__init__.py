@@ -1,3 +1,0 @@
-"""
-Hear Mind AI Service
-"""

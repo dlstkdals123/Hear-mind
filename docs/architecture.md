@@ -113,8 +113,7 @@ backend/src/main/java/com/hearmind/
 │   ├── VoiceController.java           # /voice
 │   ├── ClientReportController.java
 │   ├── SseController.java
-│   ├── InternalProgressController.java
-│   └── AnalysisController.java      # 레거시 /api/*
+│   └── InternalProgressController.java
 ├── service/
 │   ├── VoiceService.java
 │   ├── AiClientService.java           # → FastAPI HTTP
@@ -184,22 +183,6 @@ ai/
 | `backend/data/hearmind.db` | SQLite DB |
 | `backend/uploads/` | 업로드 음성 파일 |
 | `model/checkpoints/` | 감정 모델 가중치 |
-
----
-
-## 레거시 구성
-
-다음은 이전 gRPC 기반 설계의 잔존 코드입니다.
-
-| 경로 | 설명 |
-|------|------|
-| `ai-service/` | gRPC Python AI 서비스 |
-| `protos/` | gRPC proto 정의 |
-| `GrpcClientService` | gRPC 클라이언트 |
-| `AnalysisController` | `/api/upload` 비동기 API |
-| `docker-compose.yml` | ai-service + backend 컨테이너 |
-
-현재 프론트엔드·메인 분석 플로우는 **`ai/` FastAPI + HTTP** 를 사용합니다.
 
 ---
 

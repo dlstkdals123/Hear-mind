@@ -124,10 +124,6 @@ users ──┬── categories (내담자)
 
 AI 분석 결과(요약·제안)와 감정 피크 구간을 정규화 저장합니다. 상세 필드는 엔티티 `VoiceAnalysis`, `EmotionPeak` 참고.
 
-### analysis_tasks (레거시)
-
-gRPC 비동기 플로우용 테이블. 현재 프론트엔드 메인 플로우에서는 사용하지 않습니다.
-
 ---
 
 ## AI 서버 스키마
@@ -206,16 +202,6 @@ sample_002.wav,너무 슬퍼요,sadness,train
 | 포맷 | WAV |
 | 샘플레이트 | 16kHz |
 | 채널 | 모노 |
-
----
-
-## 레거시 (gRPC)
-
-`protos/analysis.proto` — gRPC `AnalysisService` 메시지 정의. `ai-service` 및 `AnalysisController`에서 사용.
-
-주요 메시지: `AnalysisRequest`, `AnalysisResponse`, `TimelineBlock`, `CoachingTip`
-
-현재 웹 앱 메인 플로우는 HTTP + `ai/schemas.py` 형식을 사용합니다.
 
 ---
 

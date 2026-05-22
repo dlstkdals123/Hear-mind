@@ -60,11 +60,6 @@ public class AuthService {
         userRepository.deleteById(userId);
     }
 
-    public User getUserByToken(String token) {
-        return userRepository.findByAccessToken(token)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token"));
-    }
-
     private LoginResponse buildAuthResponse(User user, String token) {
         UserSummaryDto userDto = new UserSummaryDto(user.getId(), user.getName(), user.getEmail());
         return new LoginResponse("Login successful", userDto, token, "bearer");
