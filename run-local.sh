@@ -1,36 +1,39 @@
 #!/bin/bash
+# HearMind - 로컬 개발 실행 (AI + Backend)
+# Frontend는 별도 터미널에서: cd frontend && npm run dev
 
-# Hear Mind - 로컬 개발 실행 스크립트
+set -e
 
-echo "🚀 Hear Mind 서버 시작..."
+echo "Starting HearMind..."
 
-# 1. Python AI 서비스 시작
-echo "📦 Python AI Service 시작..."
-cd ai-service
+# 1. AI Server
+echo "Starting AI Server (port 8000)..."
+cd ai
+if [ ! -d ".venv" ]; then
+  python -m venv .venv
+fi
+source .venv/bin/activate
 pip install -r requirements.txt -q
-python -m app.main &
+python main.py &
 AI_PID=$!
 cd ..
 
-echo "⏳ AI Service 준비 대기 (5초)..."
-sleep 5
+sleep 3
 
-# 2. Java Backend 시작
-echo "☕ Java Backend 시작..."
+# 2. Backend
+echo "Starting Backend (port 8080)..."
 cd backend
 ./gradlew bootRun &
 JAVA_PID=$!
 cd ..
 
 echo ""
-echo "✅ 서버 시작 완료!"
+echo "Servers started."
+echo "  AI:       http://localhost:8000/docs"
+echo "  Backend:  http://localhost:8080/swagger-ui.html"
+echo "  Frontend: cd frontend && npm run dev  -> http://localhost:5173"
 echo ""
-echo "📖 API 문서: http://localhost:8080/swagger-ui.html"
-echo "💾 H2 Console: http://localhost:8080/h2-console"
-echo ""
-echo "종료하려면 Ctrl+C를 누르세요."
+echo "Press Ctrl+C to stop."
 
-# 종료 핸들러
-trap "kill $AI_PID $JAVA_PID 2>/dev/null; echo '👋 서버 종료됨'" EXIT
-
+trap "kill $AI_PID $JAVA_PID 2>/dev/null; echo 'Stopped.'" EXIT
 wait

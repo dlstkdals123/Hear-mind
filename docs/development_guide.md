@@ -1,36 +1,33 @@
-# Hear Mind - 개발 가이드
+# HearMind - 개발 가이드
 
 > 로컬 개발 환경 설정 및 개발 워크플로우
 
 ## 목차
+
 1. [환경 요구사항](#환경-요구사항)
 2. [초기 설정](#초기-설정)
 3. [로컬 실행](#로컬-실행)
 4. [개발 워크플로우](#개발-워크플로우)
 5. [디버깅](#디버깅)
-6. [테스트](#테스트)
+6. [문제 해결](#문제-해결)
 
 ---
 
 ## 환경 요구사항
 
-### 필수 소프트웨어
-
 | 소프트웨어 | 버전 | 용도 |
 |-----------|------|------|
-| Java | 17+ | Backend 실행 |
-| Python | 3.10+ | AI Service 실행 |
-| Gradle | 8.x | Java 빌드 |
-| Docker | 24.x | 컨테이너 실행 |
-| FFmpeg | 6.x | 오디오 변환 (pydub 의존) |
-
-### 시스템 요구사항
+| Java | 17+ | Backend |
+| Node.js | 18+ | Frontend |
+| Python | 3.10+ | AI Server (`ai/`) |
+| FFmpeg | 6.x 권장 | STT · 오디오 변환 |
+| npm | 9+ | Frontend 패키지 관리 |
 
 | 항목 | 최소 | 권장 |
 |------|------|------|
 | RAM | 8GB | 16GB+ |
-| Storage | 5GB | 20GB+ |
-| GPU | - | CUDA 지원 GPU (학습용) |
+| Storage | 10GB | 30GB+ (모델·의존성 포함) |
+| GPU | - | CUDA 지원 GPU (추론·학습 가속) |
 
 ---
 
@@ -40,111 +37,88 @@
 
 ```bash
 git clone <repository-url>
-cd "Hear Mind"
+cd HearMindRepo
 ```
 
-### 2. 환경 변수 설정
+### 2. AI 서버 환경 변수
 
 ```bash
+cd ai
 cp .env.example .env
+# OPENAI_API_KEY, HF_TOKEN 등 설정
+cd ..
 ```
 
-**.env 파일:**
+### 3. Python 가상환경 (AI 서버)
 
 ```bash
-# AI Service
-GRPC_PORT=50051
-
-# Backend
-SPRING_PROFILES_ACTIVE=local
-GRPC_CLIENT_AI_SERVICE_HOST=localhost
-GRPC_CLIENT_AI_SERVICE_PORT=50051
-
-# (추후) LLM API Key
-# OPENAI_API_KEY=sk-xxx
-# GOOGLE_API_KEY=xxx
-```
-
-### 3. Python 가상환경 설정
-
-```bash
-cd ai-service
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+cd ai
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cd ..
 ```
 
-### 4. Java 의존성 설치
+### 4. Backend 의존성
 
 ```bash
 cd backend
-./gradlew dependencies
+./gradlew dependencies   # Windows: gradlew.bat dependencies
 cd ..
 ```
 
-### 5. Proto 파일 복사
-
-AI Service용 proto 파일 동기화:
+### 5. Frontend 의존성
 
 ```bash
-cp protos/analysis.proto ai-service/protos/
+cd frontend
+npm install
+cd ..
 ```
 
-### 6. 디렉토리 생성
+### 6. 런타임 디렉터리
+
+백엔드를 `backend/`에서 실행하면 DB·업로드 경로가 자동 생성됩니다.
 
 ```bash
-mkdir -p uploads data
+cd backend
+mkdir -p data uploads
+cd ..
 ```
 
 ---
 
 ## 로컬 실행
 
-### 방법 1: 개별 실행 (개발용)
+**권장 순서:** AI Server(8000) → Backend(8080) → Frontend(5173)
 
-**터미널 1 - AI Service:**
+### 터미널 1 — AI Server
 
 ```bash
-cd ai-service
-source venv/bin/activate
-python -m app.main
+cd ai
+source .venv/bin/activate
+python main.py
 ```
 
-출력:
-```
-🚀 Hear Mind AI Service 시작...
-✅ gRPC 코드 생성 완료
-✅ AI Service gRPC server started on port 50051
-```
+- API 문서: http://localhost:8000/docs
 
-**터미널 2 - Java Backend:**
+### 터미널 2 — Backend
 
 ```bash
 cd backend
 ./gradlew bootRun
 ```
 
-출력:
-```
-  .   ____          _            __ _ _
- /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
-...
-Started HearMindApplication in 3.5 seconds
-```
+- Swagger: http://localhost:8080/swagger-ui.html
+- 테스트 계정: `test@hearmind.com` / `password123`
 
-### 방법 2: Docker Compose
+### 터미널 3 — Frontend
 
 ```bash
-docker-compose up --build
+cd frontend
+npm run dev
 ```
 
-### 방법 3: 스크립트 실행
-
-```bash
-chmod +x run-local.sh
-./run-local.sh
-```
+- 앱: http://localhost:5173
 
 ---
 
@@ -152,201 +126,86 @@ chmod +x run-local.sh
 
 ### API 테스트
 
-**Swagger UI:**
-```
-http://localhost:8080/swagger-ui.html
-```
+**Swagger UI:** http://localhost:8080/swagger-ui.html
 
-**cURL 테스트:**
+**로그인 후 토큰으로 호출:**
 
 ```bash
-# 1. 파일 업로드
-curl -X POST http://localhost:8080/api/upload \
-  -F "file=@sample.wav"
+# 로그인 (form 파라미터)
+curl -X POST "http://localhost:8080/login?email=test@hearmind.com&password=password123"
 
-# 응답:
-# {"taskId":"abc123...","status":"PROCESSING"}
+# 응답의 access_token 사용
+TOKEN="<access_token>"
 
-# 2. 상태 확인
-curl http://localhost:8080/api/status/abc123...
+# 내담자 목록
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/client
 
-# 3. 결과 조회
-curl http://localhost:8080/api/result/abc123...
+# 음성 업로드 및 분석
+curl -X POST http://localhost:8080/voice/analyze \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@sample.wav" \
+  -F "name=학업 스트레스" \
+  -F "client_id=1"
+```
+
+**SSE 진행률 구독:**
+
+```bash
+curl -N http://localhost:8080/voice/progress/1
 ```
 
 ### 코드 변경 시
 
-**AI Service (Python):**
-- 서버 재시작 필요
-- `Ctrl+C`로 중지 후 다시 실행
-
-**Backend (Java):**
-- Gradle 개발 모드에서 자동 재시작
-- 또는 `./gradlew bootRun --continuous`
-
-### Proto 파일 수정 시
-
-1. `protos/analysis.proto` 수정
-2. AI Service proto 복사: `cp protos/analysis.proto ai-service/protos/`
-3. AI Service 재시작 (자동으로 gRPC 코드 생성)
-4. Backend gRPC 코드 재생성: `cd backend && ./gradlew generateProto`
+| 구성 | 재시작 |
+|------|--------|
+| AI Server (`ai/`) | 수동 재시작 (`python main.py`) |
+| Backend | `./gradlew bootRun` 재시작 (또는 IDE hot reload) |
+| Frontend | Vite HMR (대부분 자동 반영) |
 
 ---
 
 ## 디버깅
 
-### Python AI Service
-
-**로그 레벨 설정:**
-
-```python
-import logging
-logging.basicConfig(level=logging.DEBUG)
-```
-
-**gRPC 디버깅:**
+### AI Server
 
 ```bash
-export GRPC_VERBOSITY=debug
-export GRPC_TRACE=all
-python -m app.main
+cd ai
+export PYTHONUNBUFFERED=1
+python main.py
 ```
 
-### Java Backend
+`ai/services/` 각 모듈에 `print` 로그가 출력됩니다. STT·화자 분리 실패 시 FFmpeg·`HF_TOKEN`을 확인하세요.
 
-**application.yml 로그 레벨:**
+### Backend
+
+`application.yml`에 로그 레벨 추가:
 
 ```yaml
 logging:
   level:
     com.hearmind: DEBUG
-    net.devh.boot.grpc: DEBUG
 ```
 
-**IntelliJ 디버깅:**
-1. `HearMindApplication.java` 열기
-2. main 함수 옆 디버그 버튼 클릭
-3. 브레이크포인트 설정
+### DB 확인 (SQLite)
 
-### H2 Database Console
-
-```
-http://localhost:8080/h2-console
-```
-
-설정:
-- JDBC URL: `jdbc:h2:file:./data/hearmind`
-- User: `sa`
-- Password: (비어있음)
-
----
-
-## 테스트
-
-### AI Service 단위 테스트
+백엔드 실행 디렉터리(`backend/`) 기준:
 
 ```bash
-cd ai-service
-source venv/bin/activate
-pytest tests/ -v
-```
-
-### Backend 테스트
-
-```bash
-cd backend
-./gradlew test
-```
-
-### 통합 테스트
-
-```bash
-# 샘플 오디오 파일로 End-to-End 테스트
-curl -X POST http://localhost:8080/api/upload \
-  -F "file=@data/sample/test.wav" \
-  -F "clientName=테스트"
-```
-
-### gRPC 직접 테스트
-
-**grpcurl 설치:**
-
-```bash
-# macOS
-brew install grpcurl
-
-# Linux
-go install github.com/fullstorydev/grpcurl/cmd/grpcurl@latest
-```
-
-**서비스 목록 조회:**
-
-```bash
-grpcurl -plaintext localhost:50051 list
-```
-
-**메서드 호출:**
-
-```bash
-grpcurl -plaintext -d '{
-  "task_id": "test-123",
-  "audio_data": "<base64_encoded>",
-  "file_format": "wav"
-}' localhost:50051 hearmind.AnalysisService/AnalyzeAudio
-```
-
----
-
-## 프로젝트 구조 요약
-
-```
-Hear Mind/
-├── backend/                    # Java Spring Boot
-│   ├── src/main/java/com/hearmind/
-│   │   ├── controller/        # REST API
-│   │   ├── service/           # 비즈니스 로직
-│   │   ├── dto/               # 데이터 전송 객체
-│   │   ├── entity/            # JPA 엔티티
-│   │   └── grpc/              # gRPC 클라이언트
-│   └── build.gradle
-│
-├── ai-service/                 # Python AI Service
-│   ├── app/
-│   │   ├── main.py            # 진입점
-│   │   ├── grpc_server.py     # gRPC 서버
-│   │   ├── analysis/          # 감정 분석 모델
-│   │   ├── preprocessing/     # 오디오 전처리
-│   │   ├── llm/               # LLM 요약
-│   │   └── training/          # 모델 학습
-│   └── requirements.txt
-│
-├── protos/                     # gRPC Proto 정의
-│   └── analysis.proto
-│
-├── docs/                       # 문서
-│   ├── architecture.md
-│   ├── api_reference.md
-│   ├── ai_pipeline.md
-│   ├── data_format.md
-│   └── development_guide.md
-│
-├── uploads/                    # 업로드 파일 저장
-├── data/                       # 데이터 / 모델
-├── docker-compose.yml
-└── .env
+sqlite3 data/hearmind.db
+.tables
+SELECT * FROM users;
+.quit
 ```
 
 ---
 
 ## 문제 해결
 
-### FFmpeg 미설치 오류
+### FFmpeg 미설치
 
 ```
-RuntimeWarning: Couldn't find ffmpeg or avconv
+Couldn't find ffmpeg
 ```
-
-**해결:**
 
 ```bash
 # macOS
@@ -354,32 +213,26 @@ brew install ffmpeg
 
 # Ubuntu/Debian
 sudo apt install ffmpeg
-
-# Windows
-# https://ffmpeg.org/download.html 에서 다운로드
 ```
 
-### gRPC 연결 실패
+### AI 서버 연결 실패
 
 ```
-grpc._channel._InactiveRpcError: Connection refused
+Failed to parse AI response / Connection refused
 ```
 
-**확인 사항:**
-1. AI Service가 실행 중인지 확인
-2. 포트 50051이 열려있는지 확인: `lsof -i :50051`
-3. 환경 변수 `GRPC_CLIENT_AI_SERVICE_HOST` 확인
+1. `ai/` 서버가 8000 포트에서 실행 중인지 확인
+2. `application.yml`의 `hearmind.ai-server-url` 확인
 
-### 메모리 부족
+### CORS 오류
 
-```
-OutOfMemoryError: Java heap space
-```
+프론트 Origin이 `hearmind.cors-origins`에 포함되어 있는지 확인 (기본: `http://localhost:5173`).
 
-**해결:**
+### 메모리 부족 (Java)
 
-```bash
-# backend/build.gradle 수정
+`backend/build.gradle`의 `bootRun`에 JVM 옵션 추가:
+
+```gradle
 bootRun {
     jvmArgs = ['-Xmx2g', '-Xms512m']
 }
@@ -392,4 +245,4 @@ bootRun {
 - [시스템 아키텍처](./architecture.md)
 - [API 레퍼런스](./api_reference.md)
 - [AI 파이프라인](./ai_pipeline.md)
-- [데이터 형식](./data_format.md)
+- [데이터베이스 가이드](./database_guide.md)
