@@ -1,115 +1,58 @@
-# Hear Mind - 데이터 형식 가이드
+# HearMind - 데이터 형식 가이드
 
-> gRPC 메시지, 데이터베이스 스키마, 학습 데이터 형식
+> API 응답, DB 스키마, AI 서버 스키마
 
 ## 목차
-1. [gRPC 프로토콜](#grpc-프로토콜)
+
+1. [API 응답 구조](#api-응답-구조)
 2. [데이터베이스 스키마](#데이터베이스-스키마)
-3. [학습 데이터 형식](#학습-데이터-형식)
-4. [응답 데이터 구조](#응답-데이터-구조)
+3. [AI 서버 스키마](#ai-서버-스키마)
+4. [학습 데이터 형식](#학습-데이터-형식)
+5. [레거시 (gRPC)](#레거시-grpc)
 
 ---
 
-## gRPC 프로토콜
+## API 응답 구조
 
-**파일:** `protos/analysis.proto`
+### 로그인 (`LoginResponse`)
 
-### 서비스 정의
-
-```protobuf
-service AnalysisService {
-  // 일반 분석 요청
-  rpc AnalyzeAudio (AnalysisRequest) returns (AnalysisResponse);
-  
-  // 스트리밍 분석 (대용량 파일용)
-  rpc AnalyzeAudioStream (stream AudioChunk) returns (AnalysisResponse);
+```json
+{
+  "message": "Login successful",
+  "user": { "id": 1, "email": "test@hearmind.com", "name": "테스트 상담사", "gender": "남성" },
+  "access_token": "uuid-token",
+  "token_type": "bearer"
 }
 ```
 
-### 요청 메시지
+### 음성 분석 완료 (`VoiceAnalyzeResponse`)
 
-#### AnalysisRequest
-
-```protobuf
-message AnalysisRequest {
-  string task_id = 1;           // 작업 ID (UUID)
-  bytes audio_data = 2;         // 오디오 바이너리 데이터
-  string file_format = 3;       // "wav", "mp3" 등
-  AnalysisConfig config = 4;    // 분석 설정
+```json
+{
+  "voice_id": 1,
+  "user_id": 1,
+  "message": "Analysis completed"
 }
 ```
 
-#### AnalysisConfig
+### 상담 상세 (`VoiceDetailResponse`)
 
-```protobuf
-message AnalysisConfig {
-  int32 block_duration_seconds = 1;   // 블록 길이 (기본 5초)
-  float confidence_threshold = 2;      // 신뢰도 임계값 (기본 0.6)
-  bool include_transcript = 3;         // STT 결과 포함 여부
-  bool include_coaching_tips = 4;      // 코칭 팁 포함 여부
-}
-```
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `voice_id` | number | 상담 ID |
+| `voice_name` | string | 상담 제목 |
+| `session_label` | string | 예: `김민수 · 3회차 상담` |
+| `voice_created_at` | string | ISO 8601 |
+| `voice_duration` | number | 초 |
+| `emotionTimeline` | object | 4감정 시계열 + `client_mask` |
+| `analysis` | object | summary, emotionPeaks, suggestions |
+| `scripts` | array | 화자별 스크립트 구간 |
 
-#### AudioChunk (스트리밍용)
+### 에러 (`ErrorResponse`)
 
-```protobuf
-message AudioChunk {
-  string task_id = 1;
-  bytes data = 2;
-  int32 chunk_index = 3;
-  bool is_last = 4;
-  string file_format = 5;
-  AnalysisConfig config = 6;
-}
-```
-
-### 응답 메시지
-
-#### AnalysisResponse
-
-```protobuf
-message AnalysisResponse {
-  string session_id = 1;              // 세션 ID
-  string overall_sentiment = 2;       // 전체 주요 감정
-  string summary = 3;                 // 상담 요약
-  repeated string emotion_causes = 4; // 주요 감정 원인
-  repeated CoachingTip coaching_tips = 5;
-  repeated TimelineBlock timeline = 6;
-  string total_duration = 7;          // 전체 길이 "HH:MM:SS"
-  bool success = 8;
-  string error_message = 9;
-}
-```
-
-#### TimelineBlock
-
-```protobuf
-message TimelineBlock {
-  int32 block_id = 1;
-  string start_time = 2;              // "HH:MM:SS"
-  string end_time = 3;
-  string transcript = 4;              // STT 텍스트
-  string emotion = 5;                 // 감정 분류
-  float confidence = 6;               // 신뢰도 (0.0~1.0)
-  ModalityScores modality_scores = 7;
-}
-```
-
-#### ModalityScores
-
-```protobuf
-message ModalityScores {
-  float audio = 1;   // 오디오 기반 점수
-  float text = 2;    // 텍스트 기반 점수
-}
-```
-
-#### CoachingTip
-
-```protobuf
-message CoachingTip {
-  string category = 1;   // 카테고리 (공감, 경청, 이완 등)
-  string tip = 2;        // 팁 내용
+```json
+{
+  "error": "Unauthorized"
 }
 ```
 
@@ -117,56 +60,121 @@ message CoachingTip {
 
 ## 데이터베이스 스키마
 
-### AnalysisTask 테이블
+SQLite (`backend/data/hearmind.db`). Hibernate `ddl-auto: update`로 스키마 자동 관리.
 
-**Entity:** `com.hearmind.entity.AnalysisTask`
+### ER 개요
 
-```sql
-CREATE TABLE analysis_tasks (
-    id VARCHAR(36) PRIMARY KEY,
-    status VARCHAR(20) NOT NULL,
-    progress DOUBLE NOT NULL,
-    message TEXT,
-    original_filename VARCHAR(255) NOT NULL,
-    saved_filepath VARCHAR(500) NOT NULL,
-    client_name VARCHAR(100),
-    counselor_name VARCHAR(100),
-    session_date VARCHAR(20),
-    notes TEXT,
-    result_json CLOB,
-    created_at TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP,
-    completed_at TIMESTAMP
-);
+```
+users ──┬── categories (내담자)
+        └── voices ──┬── voice_segments
+                     ├── voice_analyses
+                     └── emotion_peaks
 ```
 
-### 컬럼 설명
+### users
 
 | 컬럼 | 타입 | 설명 |
 |------|------|------|
-| `id` | VARCHAR(36) | UUID 형식 작업 ID |
-| `status` | VARCHAR(20) | PENDING, PROCESSING, COMPLETED, FAILED |
-| `progress` | DOUBLE | 진행률 (0.0 ~ 1.0) |
-| `message` | TEXT | 상태 메시지 |
-| `original_filename` | VARCHAR(255) | 원본 파일명 |
-| `saved_filepath` | VARCHAR(500) | 저장된 파일 경로 |
-| `client_name` | VARCHAR(100) | 내담자 이름 |
-| `counselor_name` | VARCHAR(100) | 상담사 이름 |
-| `session_date` | VARCHAR(20) | 상담 날짜 |
-| `notes` | TEXT | 메모 |
-| `result_json` | CLOB | 분석 결과 JSON |
-| `created_at` | TIMESTAMP | 생성 시간 |
-| `updated_at` | TIMESTAMP | 수정 시간 |
-| `completed_at` | TIMESTAMP | 완료 시간 |
+| `id` | BIGINT PK | 상담사 ID |
+| `email` | VARCHAR UNIQUE | 이메일 |
+| `password_hash` | VARCHAR | BCrypt 해시 |
+| `name` | VARCHAR | 이름 |
+| `gender` | VARCHAR | 성별 |
+| `access_token` | VARCHAR | Bearer 토큰 |
 
-### TaskStatus Enum
+### categories (내담자)
 
-```java
-public enum TaskStatus {
-    PENDING,      // 대기 중
-    PROCESSING,   // 처리 중
-    COMPLETED,    // 완료
-    FAILED        // 실패
+| 컬럼 | 타입 | 설명 |
+|------|------|------|
+| `id` | BIGINT PK | 내담자 ID |
+| `name` | VARCHAR | 이름 |
+| `age` | INT | 나이 |
+| `gender` | VARCHAR | 성별 |
+| `user_id` | BIGINT FK | 소유 상담사 |
+
+### voices (상담 녹음)
+
+| 컬럼 | 타입 | 설명 |
+|------|------|------|
+| `id` | BIGINT PK | 상담 ID |
+| `name` | VARCHAR | 상담 제목 |
+| `category_id` | BIGINT | 내담자 ID |
+| `user_id` | BIGINT | 상담사 ID |
+| `session_number` | INT | 회차 |
+| `file_path` | VARCHAR | 저장 경로 |
+| `category_name_label` | VARCHAR | 표시 라벨 |
+| `duration_sec` | INT | 길이(초) |
+| `preview_text` | VARCHAR | 미리보기 텍스트 |
+| `status` | ENUM | PENDING, PROCESSING, COMPLETED, FAILED |
+| `error_message` | VARCHAR | 실패 시 메시지 |
+| `created_at` | TIMESTAMP | 생성 시각 |
+
+### voice_segments
+
+| 컬럼 | 타입 | 설명 |
+|------|------|------|
+| `voice_id` | BIGINT FK | 상담 ID |
+| `segment_id` | INT | 구간 번호 |
+| `speaker` | VARCHAR | 화자 (내담자 등) |
+| `text` | TEXT | 전사 텍스트 |
+| `start_sec` / `end_sec` | FLOAT | 구간 시간 |
+| `emotions_json` | TEXT | 감정 점수 JSON |
+
+### voice_analyses / emotion_peaks
+
+AI 분석 결과(요약·제안)와 감정 피크 구간을 정규화 저장합니다. 상세 필드는 엔티티 `VoiceAnalysis`, `EmotionPeak` 참고.
+
+### analysis_tasks (레거시)
+
+gRPC 비동기 플로우용 테이블. 현재 프론트엔드 메인 플로우에서는 사용하지 않습니다.
+
+---
+
+## AI 서버 스키마
+
+정의: `ai/schemas.py`
+
+### SegmentInput
+
+```python
+{
+  "segment_id": 1,
+  "speaker": "내담자",
+  "text": "요즘 너무 힘들어요",
+  "start": 0.0,
+  "end": 5.0,
+  "emotions": {
+    "neutral": 0.1,
+    "happiness": 0.0,
+    "anger": 0.0,
+    "sadness": 0.9
+  },
+  "metrics": { "dB": -20.0, "pitch_mean_hz": 180.0, "rate_wpm": 120.0 }
+}
+```
+
+### EmotionTimeline
+
+```python
+{
+  "neutral": [0.1, 0.2, ...],      # 1초 단위 배열
+  "happiness": [...],
+  "anger": [...],
+  "sadness": [...],
+  "client_mask": [0, 1, 1, 0, ...]  # 1=내담자 발화 구간
+}
+```
+
+### EmotionPeak
+
+```python
+{
+  "emotion": "슬픔",
+  "emoji": "😢",
+  "timeRange": "02:15 - 02:45",
+  "intensity": 0.85,
+  "trigger": "학업 스트레스",
+  "description": "..."
 }
 ```
 
@@ -174,196 +182,45 @@ public enum TaskStatus {
 
 ## 학습 데이터 형식
 
-### 디렉토리 구조
-
-```
-data/
-├── audio/
-│   ├── sample_001.wav
-│   ├── sample_002.wav
-│   └── ...
-└── metadata.csv
-```
-
-### 메타데이터 CSV
-
-**필수 컬럼:**
-
-| 컬럼 | 타입 | 설명 |
-|------|------|------|
-| `audio_file` | String | 오디오 파일명 |
-| `text` | String | 전사 텍스트 (STT 결과) |
-| `emotion` | String | 감정 레이블 |
-
-**선택 컬럼:**
-
-| 컬럼 | 타입 | 설명 |
-|------|------|------|
-| `split` | String | 데이터셋 분할 (train/valid/test) |
-| `speaker` | String | 화자 ID |
-| `duration` | Float | 오디오 길이 (초) |
-
-**예시:**
+감정 모델 학습(`model/`, `ai-service/app/training/`)용 메타데이터 예시:
 
 ```csv
 audio_file,text,emotion,split
-sample_001.wav,오늘 기분이 정말 좋아요,Joy,train
-sample_002.wav,너무 사랑스러워요,Love,train
-sample_003.wav,무서워요 두려워요,Fear,valid
-sample_004.wav,화가 나서 참을 수가 없어요,Anger,train
-sample_005.wav,너무 슬퍼요 힘들어요,Sadness,train
-sample_006.wav,깜짝 놀랐어요,Surprise,valid
-sample_007.wav,별다른 감정 없어요,None,test
+sample_001.wav,오늘 기분이 좋아요,happiness,train
+sample_002.wav,너무 슬퍼요,sadness,train
 ```
 
-### 감정 레이블 매핑
+### 프로덕션 감정 레이블 (4-class)
 
-```python
-EMOTION_TO_ID = {
-    "Joy": 0,       # 기쁨
-    "Love": 1,      # 사랑스러움
-    "Fear": 2,      # 두려움
-    "Anger": 3,     # 화남
-    "Sadness": 4,   # 슬픔
-    "Surprise": 5,  # 놀라움
-    "None": 6,      # 없음
-}
-
-ID_TO_EMOTION = {v: k for k, v in EMOTION_TO_ID.items()}
-```
+| 레이블 | 설명 |
+|--------|------|
+| `neutral` | 중립 |
+| `happiness` | 행복 |
+| `anger` | 분노 |
+| `sadness` | 슬픔 |
 
 ### 오디오 요구사항
 
-| 항목 | 권장 값 |
-|------|---------|
-| 포맷 | WAV (무손실) |
+| 항목 | 권장 |
+|------|------|
+| 포맷 | WAV |
 | 샘플레이트 | 16kHz |
 | 채널 | 모노 |
-| 비트 깊이 | 16-bit |
-| 길이 | 1~30초 |
 
 ---
 
-## 응답 데이터 구조
+## 레거시 (gRPC)
 
-### Java DTO 클래스
+`protos/analysis.proto` — gRPC `AnalysisService` 메시지 정의. `ai-service` 및 `AnalysisController`에서 사용.
 
-#### UploadResponse
+주요 메시지: `AnalysisRequest`, `AnalysisResponse`, `TimelineBlock`, `CoachingTip`
 
-```java
-public class UploadResponse {
-    private String taskId;      // UUID
-    private String message;     // "파일 업로드 완료..."
-    private String filename;    // 원본 파일명
-    private String status;      // "PROCESSING"
-}
-```
-
-#### TaskStatusResponse
-
-```java
-public class TaskStatusResponse {
-    private String taskId;
-    private String status;           // PENDING, PROCESSING, COMPLETED, FAILED
-    private Double progress;         // 0.0 ~ 1.0
-    private String message;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-}
-```
-
-#### AnalysisResultResponse
-
-```java
-public class AnalysisResultResponse {
-    private String sessionId;
-    private String overallSentiment;
-    private String summary;
-    private List<String> emotionCauses;
-    private List<CoachingTip> coachingTips;
-    private List<TimelineBlock> timeline;
-    private String totalDuration;
-    private LocalDateTime analyzedAt;
-
-    @Data
-    public static class TimelineBlock {
-        private Integer blockId;
-        private String startTime;
-        private String endTime;
-        private String transcript;
-        private String emotion;
-        private Double confidence;
-        private ModalityScores modalityScores;
-    }
-
-    @Data
-    public static class ModalityScores {
-        private Double audio;
-        private Double text;
-    }
-
-    @Data
-    public static class CoachingTip {
-        private String category;
-        private String tip;
-    }
-}
-```
-
-#### ErrorResponse
-
-```java
-public class ErrorResponse {
-    private String error;    // 에러 메시지
-    private String details;  // 상세 정보
-}
-```
-
----
-
-## JSON 예시
-
-### 분석 결과 (result_json)
-
-```json
-{
-  "sessionId": "abc12345-6789-0abc-def0-123456789abc",
-  "overallSentiment": "Anxiety",
-  "summary": "내담자는 학업 스트레스로 인한 불안과 우울감을 호소하고 있습니다.",
-  "emotionCauses": [
-    "학업 스트레스",
-    "부모님과의 소통 문제"
-  ],
-  "coachingTips": [
-    {
-      "category": "공감",
-      "tip": "내담자의 감정을 먼저 인정하고 공감해주세요."
-    }
-  ],
-  "timeline": [
-    {
-      "blockId": 1,
-      "startTime": "00:00:00",
-      "endTime": "00:00:05",
-      "transcript": "선생님 요즘 너무 힘들어요",
-      "emotion": "Sadness",
-      "confidence": 0.85,
-      "modalityScores": {
-        "audio": 0.82,
-        "text": 0.88
-      }
-    }
-  ],
-  "totalDuration": "00:02:35",
-  "analyzedAt": "2024-12-20T10:35:42"
-}
-```
+현재 웹 앱 메인 플로우는 HTTP + `ai/schemas.py` 형식을 사용합니다.
 
 ---
 
 ## 다음 문서
 
-- [시스템 아키텍처](./architecture.md)
 - [API 레퍼런스](./api_reference.md)
+- [데이터베이스 가이드](./database_guide.md)
 - [AI 파이프라인](./ai_pipeline.md)
-- [개발 가이드](./development_guide.md)

@@ -1,5 +1,7 @@
 # Docker Build Error Analysis Report
 
+> **참고:** 루트 `docker-compose.yml`은 레거시 gRPC `ai-service`용입니다. 현재 웹 앱 개발은 [development_guide.md](./development_guide.md)의 개별 실행(AI `ai/` + Backend + Frontend)을 사용하세요.
+
 **Date:** 2025-12-20 12:40 KST
 
 ---
